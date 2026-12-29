@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "Ojabook",
+    "slug": "ojabook",
+    "scheme": "ojabook",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "platforms": ["ios", "android"],
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#f8f3e7"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.ojabook.app"
+    },
+    "android": {
+      "package": "com.ojabook.app",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#f8f3e7",
+        "foregroundImage": "./assets/adaptive-icon.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sharing",
+      "@react-native-community/datetimepicker",
+      "./plugins/withAndroidReleaseSigning"
+    ]
+  }
+}
