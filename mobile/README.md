@@ -84,7 +84,11 @@ git tag mobile-v1.0.1
 git push origin mobile-v1.0.1
 ```
 
-The workflow attaches `ojabook-mobile-v1.0.1.apk` and `.aab` to the release.
+The workflow attaches the AAB and four APKs to the release: `arm64-v8a`
+(most phones), `armeabi-v7a` (older 32-bit phones), `x86_64` (emulators) and a
+`universal` fallback. Use the `arm64-v8a` APK unless your device needs another.
+Install with `adb install ojabook-mobile-v1.0.1-arm64-v8a.apk` or by opening the
+downloaded file on the phone.
 A manual run (Actions -> Mobile Release -> Run workflow) builds the same signed
 files and keeps them as workflow artifacts without creating a release. Locally,
 `bunx expo prebuild --platform android --clean` followed by

@@ -90,17 +90,38 @@ jobs:
         run: |
           set -euo pipefail
           test -s app/build/outputs/bundle/release/app-release.aab
-          test -s app/build/outputs/apk/release/app-release.apk
           mkdir -p ../../release-assets
           cp app/build/outputs/bundle/release/app-release.aab "../../release-assets/ojabook-${TAG}.aab"
-          cp app/build/outputs/apk/release/app-release.apk "../../release-assets/ojabook-${TAG}.apk"
+          shopt -s nullglob
+          apks=(app/build/outputs/apk/release/*.apk)
+          if [ "${#apks[@]}" -eq 0 ]; then
+            echo "::error::No release APKs found"
+            exit 1
+          fi
+          for apk in "${apks[@]}"; do
+            base="$(basename "$apk")"
+            case "$base" in
+              *universal*) suffix=universal ;;
+              *arm64-v8a*) suffix=arm64-v8a ;;
+              *armeabi-v7a*) suffix=armeabi-v7a ;;
+              *x86_64*) suffix=x86_64 ;;
+              *) echo "::error::Unrecognised APK name: $base"; exit 1 ;;
+            esac
+            cp "$apk" "../../release-assets/ojabook-${TAG}-${suffix}.apk"
+          done
+          for abi in universal arm64-v8a armeabi-v7a x86_64; do
+            test -s "../../release-assets/ojabook-${TAG}-${abi}.apk"
+          done
           ls -lh ../../release-assets
 
       - name: Verify APK signature
         run: |
           set -euo pipefail
           APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
-          "$APKSIGNER" verify --print-certs "release-assets/ojabook-${TAG}.apk"
+          for apk in release-assets/*.apk; do
+            echo "Verifying $apk"
+            "$APKSIGNER" verify --print-certs "$apk"
+          done
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v5
