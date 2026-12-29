@@ -44,9 +44,14 @@ restores on the website and vice versa.
 
 Kept deliberately small: Expo Router, safe-area/screens, AsyncStorage,
 `react-native-svg` (chart and tab icons, no icon fonts), and the three modules
-needed for backup files. No animation library, UI kit, remote updates or
-analytics. Release builds are generated with Continuous Native Generation
-(`ios/` and `android/` are not committed).
+needed for backup files. No UI kit, remote updates or analytics. Release builds
+are generated with Continuous Native Generation (`ios/` and `android/` are not
+committed).
+
+`react-native-reanimated` and `react-native-worklets` are declared at the
+SDK-compatible versions (`4.7.1` / `0.13.3`) because Bun installs those optional
+Expo Router peers automatically; pinning them keeps the native worklets
+integration in `expo-modules-core` compiling. The app does not import them.
 
 ## Releasing Android (no EAS account)
 
