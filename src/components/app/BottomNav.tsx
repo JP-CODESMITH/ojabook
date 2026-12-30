@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 
-type IconName = 'home' | 'add' | 'debts' | 'history'
+type IconName = 'home' | 'jobs' | 'add' | 'debts' | 'history'
 
 const TABS: ReadonlyArray<{
   to: string
@@ -9,6 +9,7 @@ const TABS: ReadonlyArray<{
   exact: boolean
 }> = [
   { to: '/app', label: 'Home', icon: 'home', exact: true },
+  { to: '/app/jobs', label: 'Jobs', icon: 'jobs', exact: false },
   { to: '/app/add', label: 'Add', icon: 'add', exact: false },
   { to: '/app/debts', label: 'Debts', icon: 'debts', exact: false },
   { to: '/app/history', label: 'History', icon: 'history', exact: false },
@@ -31,6 +32,13 @@ function Icon({ name }: { name: IconName }) {
         <svg {...common}>
           <path d="M3 10.5 12 3l9 7.5" />
           <path d="M5.5 9.5V21h13V9.5" />
+        </svg>
+      )
+    case 'jobs':
+      return (
+        <svg {...common}>
+          <rect x="4" y="5" width="16" height="15" rx="2.5" />
+          <path d="M9 5V3.5h6V5M8 11h8M8 15h5" />
         </svg>
       )
     case 'add':
@@ -58,10 +66,10 @@ function Icon({ name }: { name: IconName }) {
   }
 }
 
-export default function BottomNav() {
+export default function BottomNav({ showJobs = false }: { showJobs?: boolean }) {
   return (
     <nav className="bottom-nav" aria-label="Main">
-      {TABS.map((tab) => (
+      {TABS.filter((tab) => tab.icon !== 'jobs' || showJobs).map((tab) => (
         <Link key={tab.to} to={tab.to} activeOptions={{ exact: tab.exact }}>
           <Icon name={tab.icon} />
           {tab.label}

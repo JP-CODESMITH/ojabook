@@ -10,7 +10,7 @@ import { colors, type } from '../../theme'
 
 export default function DebtsScreen() {
   const { ledger, payDebt } = useLedger()
-  const groups = groupDebts(ledger.recs)
+  const groups = groupDebts(ledger.recs, ledger.jobs)
   const [selected, setSelected] = useState<{ name: string; total: number } | null>(
     null,
   )
@@ -32,7 +32,11 @@ export default function DebtsScreen() {
               <View style={styles.left}>
                 <Text style={styles.name}>{group.name}</Text>
                 <Text style={styles.meta}>
-                  {group.recs.length} {group.recs.length === 1 ? 'sale' : 'sales'}
+                  {group.recs.length + group.jobs.length}{' '}
+                  {group.recs.length + group.jobs.length === 1
+                    ? 'record'
+                    : 'records'}
+                  {group.phone ? ` · ${group.phone}` : ''}
                 </Text>
               </View>
               <View style={styles.right}>

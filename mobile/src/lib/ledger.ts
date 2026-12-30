@@ -34,6 +34,84 @@ export interface Rec {
 export interface Ledger {
   biz: string
   recs: Rec[]
+  jobs: Job[]
+  bizType?: BizType
+}
+
+export type BizType = 'goods' | 'services' | 'both'
+export type JobStatus = 'not_started' | 'in_progress' | 'delivered' | 'fully_paid'
+export type PaymentKind = 'deposit' | 'part' | 'final'
+
+export interface JobPayment {
+  id: string
+  date: string
+  amount: number
+  kind: PaymentKind
+}
+
+export interface JobExpense {
+  id: string
+  date: string
+  amount: number
+  item: string
+}
+
+export interface Job {
+  id: string
+  title: string
+  customer: string
+  phone?: string
+  dueDate: string
+  price: number
+  status: JobStatus
+  createdDate: string
+  payments: JobPayment[]
+  expenses: JobExpense[]
+}
+
+export const BIZ_TYPES: readonly { value: BizType; label: string }[] = [
+  { value: 'goods', label: 'I buy and sell goods' },
+  { value: 'services', label: 'I offer services' },
+  { value: 'both', label: 'Both' },
+]
+
+export const JOB_STATUS_LABELS: Record<JobStatus, string> = {
+  not_started: 'Not started',
+  in_progress: 'In progress',
+  delivered: 'Delivered',
+  fully_paid: 'Fully paid',
+}
+
+export const PAYMENT_KINDS: readonly { value: PaymentKind; label: string }[] = [
+  { value: 'deposit', label: 'Deposit' },
+  { value: 'part', label: 'Part-payment' },
+  { value: 'final', label: 'Final' },
+]
+
+export function jobsEnabled(ledger: Ledger): boolean {
+  return ledger.bizType === 'services' || ledger.bizType === 'both'
+}
+
+export function jobPaid(job: Job): number {
+  return job.payments.reduce((a, p) => a + p.amount, 0)
+}
+
+export function jobSpent(job: Job): number {
+  return job.expenses.reduce((a, e) => a + e.amount, 0)
+}
+
+export function jobBalance(job: Job): number {
+  return Math.max(0, job.price - jobPaid(job))
+}
+
+export function jobProfit(job: Job): number {
+  return jobPaid(job) - jobSpent(job)
+}
+
+/** Fully paid is enforced by payments; otherwise the chosen stage applies. */
+export function jobStatus(job: Job): JobStatus {
+  if (job.price > 0 && jobPaid(job) >= job.price) return 'fully_paid'
+  return job.status === 'fully_paid' ? 'delivered' : job.status
 }
 
 export type Range = 'today' | 'week' | 'month' | 'all'
@@ -142,18 +220,33 @@ export interface Summary {
   owed: number
 }
 
-export function summarize(recs: Rec[], range: Range): Summary {
+export function summarize(
+  recs: Rec[],
+  range: Range,
+  jobs: Job[] = [],
+): Summary {
   const rows = recs.filter((r) => inRange(r, range))
-  const sales = rows
-    .filter((r) => r.type === 'sale')
-    .reduce((a, r) => a + r.amount, 0)
-  const expenses = rows
-    .filter((r) => r.type === 'exp')
-    .reduce((a, r) => a + r.amount, 0)
-  const collected = recs
-    .flatMap(receivedEvents)
-    .reduce((a, e) => a + (dateInRange(e.date, range) ? e.amount : 0), 0)
-  const owedTotal = recs.reduce((a, r) => a + owed(r), 0)
+  const sales =
+    rows.filter((r) => r.type === 'sale').reduce((a, r) => a + r.amount, 0) +
+    jobs
+      .filter((j) => dateInRange(j.createdDate, range))
+      .reduce((a, j) => a + j.price, 0)
+  const expenses =
+    rows.filter((r) => r.type === 'exp').reduce((a, r) => a + r.amount, 0) +
+    jobs
+      .flatMap((j) => j.expenses)
+      .filter((e) => dateInRange(e.date, range))
+      .reduce((a, e) => a + e.amount, 0)
+  const collected =
+    recs
+      .flatMap(receivedEvents)
+      .reduce((a, e) => a + (dateInRange(e.date, range) ? e.amount : 0), 0) +
+    jobs
+      .flatMap((j) => j.payments)
+      .reduce((a, p) => a + (dateInRange(p.date, range) ? p.amount : 0), 0)
+  const owedTotal =
+    recs.reduce((a, r) => a + owed(r), 0) +
+    jobs.reduce((a, j) => a + jobBalance(j), 0)
   return {
     sales,
     collected,
@@ -166,24 +259,40 @@ export function summarize(recs: Rec[], range: Range): Summary {
 export interface DebtGroup {
   name: string
   recs: Rec[]
+  jobs: Job[]
   total: number
+  phone?: string
 }
 
-export function groupDebts(recs: Rec[]): DebtGroup[] {
-  const by = new Map<string, Rec[]>()
+export function groupDebts(recs: Rec[], jobs: Job[] = []): DebtGroup[] {
+  const by = new Map<
+    string,
+    { recs: Rec[]; jobs: Job[]; phone?: string }
+  >()
+  const group = (name: string) => {
+    const g = by.get(name) ?? { recs: [], jobs: [] }
+    by.set(name, g)
+    return g
+  }
   for (const r of recs) {
-    if (owed(r) > 0) {
-      const name = r.cust || 'Unnamed'
-      const list = by.get(name) ?? []
-      list.push(r)
-      by.set(name, list)
+    if (owed(r) > 0) group(r.cust || 'Unnamed').recs.push(r)
+  }
+  for (const j of jobs) {
+    if (jobBalance(j) > 0) {
+      const g = group(j.customer || 'Unnamed')
+      g.jobs.push(j)
+      if (!g.phone && j.phone) g.phone = j.phone
     }
   }
   return [...by.entries()]
-    .map(([name, list]) => ({
+    .map(([name, g]) => ({
       name,
-      recs: list,
-      total: list.reduce((a, r) => a + owed(r), 0),
+      recs: g.recs,
+      jobs: g.jobs,
+      total:
+        g.recs.reduce((a, r) => a + owed(r), 0) +
+        g.jobs.reduce((a, j) => a + jobBalance(j), 0),
+      ...(g.phone ? { phone: g.phone } : {}),
     }))
     .sort((a, b) => b.total - a.total)
 }
@@ -213,32 +322,129 @@ export function allocatePayment(
   return recs.map((r) => updates.get(r.id) ?? r)
 }
 
+/** Pay a customer's manual debts and jobs, oldest first, in one action. */
+export function allocatePaymentAcross(
+  ledger: Ledger,
+  name: string,
+  amount: number,
+): Ledger {
+  const items: (
+    | { kind: 'rec'; date: string; rec: Rec }
+    | { kind: 'job'; date: string; job: Job }
+  )[] = [
+    ...ledger.recs
+      .filter((r) => owed(r) > 0 && (r.cust || 'Unnamed') === name)
+      .map((rec) => ({ kind: 'rec' as const, date: rec.date, rec })),
+    ...ledger.jobs
+      .filter((j) => jobBalance(j) > 0 && (j.customer || 'Unnamed') === name)
+      .map((job) => ({
+        kind: 'job' as const,
+        date: job.createdDate,
+        job,
+      })),
+  ].sort((a, b) => a.date.localeCompare(b.date))
+
+  let remaining = amount
+  const recUpdates = new Map<string, Rec>()
+  const jobUpdates = new Map<string, Job>()
+  for (const item of items) {
+    if (remaining <= 0) break
+    if (item.kind === 'rec') {
+      const r = item.rec
+      const take = Math.min(remaining, owed(r))
+      remaining -= take
+      recUpdates.set(r.id, {
+        ...r,
+        paid: r.paid + take,
+        payments: [...(r.payments ?? []), { date: today(), amount: take }],
+      })
+    } else {
+      const j = item.job
+      const balance = jobBalance(j)
+      const take = Math.min(remaining, balance)
+      remaining -= take
+      jobUpdates.set(j.id, {
+        ...j,
+        payments: [
+          ...j.payments,
+          {
+            id: uid(),
+            date: today(),
+            amount: take,
+            kind: take >= balance ? 'final' : 'part',
+          },
+        ],
+      })
+    }
+  }
+  return {
+    ...ledger,
+    recs: ledger.recs.map((r) => recUpdates.get(r.id) ?? r),
+    jobs: ledger.jobs.map((j) => jobUpdates.get(j.id) ?? j),
+  }
+}
+
 /* -------------------------------------------------------- export / import */
 
-export function toCsv(recs: Rec[]): string {
+export function toCsv(recs: Rec[], jobs: Job[] = []): string {
   const q = (s: unknown) => '"' + String(s ?? '').replace(/"/g, '""') + '"'
-  const lines = ['Date,Type,Item,Amount,Paid,Owed,Customer,Category']
-  ;[...recs]
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .forEach((r) =>
-      lines.push(
-        [
-          r.date,
-          r.type === 'sale' ? 'Sale' : 'Expense',
-          q(r.item),
-          r.amount,
-          r.type === 'sale' ? r.paid : '',
-          owed(r),
-          q(r.cust),
-          q(r.cat),
+  const rows: { date: string; line: string }[] = []
+  for (const r of recs) {
+    rows.push({
+      date: r.date,
+      line: [
+        r.date,
+        r.type === 'sale' ? 'Sale' : 'Expense',
+        q(r.item),
+        r.amount,
+        r.type === 'sale' ? r.paid : '',
+        owed(r),
+        q(r.cust),
+        q(r.cat),
+      ].join(','),
+    })
+  }
+  for (const j of jobs) {
+    for (const p of j.payments) {
+      rows.push({
+        date: p.date,
+        line: [
+          p.date,
+          'Job payment',
+          q(`${j.title} (${p.kind})`),
+          p.amount,
+          p.amount,
+          '',
+          q(j.customer),
+          '"Job"',
         ].join(','),
-      ),
-    )
+      })
+    }
+    for (const e of j.expenses) {
+      rows.push({
+        date: e.date,
+        line: [
+          e.date,
+          'Job expense',
+          q(`${j.title}: ${e.item}`),
+          e.amount,
+          '',
+          '',
+          q(j.customer),
+          '"Job"',
+        ].join(','),
+      })
+    }
+  }
+  const lines = ['Date,Type,Item,Amount,Paid,Owed,Customer,Category']
+  rows
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .forEach((row) => lines.push(row.line))
   return lines.join('\n')
 }
 
 export function emptyLedger(): Ledger {
-  return { biz: '', recs: [] }
+  return { biz: '', recs: [], jobs: [] }
 }
 
 export function parseBackup(text: string): Ledger {
@@ -294,11 +500,90 @@ function normalizeRec(value: unknown): Rec | null {
   return rec
 }
 
+function normalizeJob(value: unknown): Job | null {
+  if (!value || typeof value !== 'object') return null
+  const v = value as Record<string, unknown>
+  const title = typeof v.title === 'string' ? v.title.trim() : ''
+  const customer = typeof v.customer === 'string' ? v.customer.trim() : ''
+  if (!title && !customer) return null
+  const price = Number(v.price)
+  const status =
+    v.status === 'not_started' ||
+    v.status === 'in_progress' ||
+    v.status === 'delivered' ||
+    v.status === 'fully_paid'
+      ? v.status
+      : 'not_started'
+  const job: Job = {
+    id: typeof v.id === 'string' && v.id ? v.id : uid(),
+    title: title || 'Service job',
+    customer: customer || 'Unnamed',
+    dueDate: typeof v.dueDate === 'string' && v.dueDate ? v.dueDate : today(),
+    price: Number.isFinite(price) && price > 0 ? price : 0,
+    status,
+    createdDate:
+      typeof v.createdDate === 'string' && v.createdDate
+        ? v.createdDate
+        : today(),
+    payments: Array.isArray(v.payments)
+      ? v.payments
+          .map((p) => {
+            const pay = p as Record<string, unknown>
+            const amount = Number(pay.amount)
+            if (!(amount > 0)) return null
+            const kind =
+              pay.kind === 'deposit' ||
+              pay.kind === 'part' ||
+              pay.kind === 'final'
+                ? pay.kind
+                : 'part'
+            return {
+              id: typeof pay.id === 'string' && pay.id ? pay.id : uid(),
+              date: typeof pay.date === 'string' ? pay.date : today(),
+              amount,
+              kind,
+            }
+          })
+          .filter((p): p is JobPayment => p !== null)
+      : [],
+    expenses: Array.isArray(v.expenses)
+      ? v.expenses
+          .map((e) => {
+            const exp = e as Record<string, unknown>
+            const amount = Number(exp.amount)
+            if (!(amount > 0)) return null
+            return {
+              id: typeof exp.id === 'string' && exp.id ? exp.id : uid(),
+              date: typeof exp.date === 'string' ? exp.date : today(),
+              amount,
+              item: typeof exp.item === 'string' ? exp.item : '',
+            }
+          })
+          .filter((e): e is JobExpense => e !== null)
+      : [],
+  }
+  if (typeof v.phone === 'string' && v.phone.trim()) job.phone = v.phone.trim()
+  return job
+}
+
 export function normalizeLedger(value: unknown): Ledger {
   if (!value || typeof value !== 'object') return emptyLedger()
   const v = value as Record<string, unknown>
   const recs = Array.isArray(v.recs)
     ? v.recs.map(normalizeRec).filter((r): r is Rec => r !== null)
     : []
-  return { biz: typeof v.biz === 'string' ? v.biz : '', recs }
+  const jobs = Array.isArray(v.jobs)
+    ? v.jobs.map(normalizeJob).filter((j): j is Job => j !== null)
+    : []
+  const bizType =
+    v.bizType === 'goods' || v.bizType === 'services' || v.bizType === 'both'
+      ? v.bizType
+      : undefined
+  const ledger: Ledger = {
+    biz: typeof v.biz === 'string' ? v.biz : '',
+    recs,
+    jobs,
+  }
+  if (bizType) ledger.bizType = bizType
+  return ledger
 }

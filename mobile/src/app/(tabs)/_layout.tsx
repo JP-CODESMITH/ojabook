@@ -2,6 +2,8 @@ import { Tabs } from 'expo-router'
 import type { ColorValue } from 'react-native'
 import AppHeader from '../../components/AppHeader'
 import Icon, { type IconName } from '../../components/Icons'
+import { jobsEnabled } from '../../lib/ledger'
+import { useLedger } from '../../lib/store'
 import { colors, type } from '../../theme'
 
 function tabIcon(name: IconName) {
@@ -11,6 +13,9 @@ function tabIcon(name: IconName) {
 }
 
 export default function TabsLayout() {
+  const { ledger } = useLedger()
+  const showJobs = jobsEnabled(ledger)
+
   return (
     <Tabs
       screenOptions={{
@@ -32,6 +37,14 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{ title: 'Home', tabBarIcon: tabIcon('home') }}
+      />
+      <Tabs.Screen
+        name="jobs"
+        options={{
+          title: 'Jobs',
+          tabBarIcon: tabIcon('jobs'),
+          href: showJobs ? undefined : null,
+        }}
       />
       <Tabs.Screen
         name="add"

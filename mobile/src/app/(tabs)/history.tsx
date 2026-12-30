@@ -8,16 +8,17 @@ import {
   View,
 } from 'react-native'
 import AppButton from '../../components/AppButton'
+import ChoiceGroup from '../../components/ChoiceGroup'
 import Card from '../../components/Card'
 import RecordRow from '../../components/RecordRow'
 import Screen from '../../components/Screen'
 import { pickBackup, shareBackup, shareCsv } from '../../lib/backup'
-import { sortRecs } from '../../lib/ledger'
+import { BIZ_TYPES, sortRecs } from '../../lib/ledger'
 import { useLedger } from '../../lib/store'
 import { colors, radius, tap, type } from '../../theme'
 
 export default function HistoryScreen() {
-  const { ledger, deleteRecord, replaceAll } = useLedger()
+  const { ledger, deleteRecord, replaceAll, setBizType } = useLedger()
   const [query, setQuery] = useState('')
   const [focused, setFocused] = useState(false)
   const [sharing, setSharing] = useState<'csv' | 'json' | null>(null)
@@ -51,7 +52,7 @@ export default function HistoryScreen() {
   async function onShareCsv() {
     setSharing('csv')
     try {
-      await shareCsv(ledger.recs)
+      await shareCsv(ledger.recs, ledger.jobs)
     } catch (err) {
       Alert.alert(
         'Could not share',
@@ -105,6 +106,21 @@ export default function HistoryScreen() {
 
   return (
     <Screen>
+      <Card title="Business type">
+        {ledger.bizType ? (
+          <ChoiceGroup
+            label="Business type"
+            options={BIZ_TYPES}
+            value={ledger.bizType}
+            onChange={setBizType}
+          />
+        ) : null}
+        <Text style={styles.hint}>
+          Jobs only appears for services and both. Changing this does not delete
+          existing jobs.
+        </Text>
+      </Card>
+
       <Card title="All records">
         <Text style={styles.label} nativeID="history-filter-label">
           Search by name or item

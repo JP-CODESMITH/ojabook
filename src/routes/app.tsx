@@ -1,14 +1,28 @@
 import { Outlet, createFileRoute } from '@tanstack/react-router'
 import AppHeader from '../components/app/AppHeader'
+import AppLoading from '../components/app/AppLoading'
 import BottomNav from '../components/app/BottomNav'
-import { useLedger } from '../lib/store'
+import Onboarding from '../components/app/Onboarding'
+import { jobsEnabled, useLedger } from '../lib/store'
 
 export const Route = createFileRoute('/app')({
   component: AppLayout,
 })
 
 function AppLayout() {
-  const { storageError } = useLedger()
+  const { ledger, ready, setBizType, storageError } = useLedger()
+
+  if (!ready) return <AppLoading />
+
+  if (!ledger.bizType) {
+    return (
+      <div className="app-shell">
+        <main className="app-main" id="main">
+          <Onboarding onDone={setBizType} />
+        </main>
+      </div>
+    )
+  }
 
   return (
     <div className="app-shell">
@@ -22,7 +36,7 @@ function AppLayout() {
         ) : null}
         <Outlet />
       </main>
-      <BottomNav />
+      <BottomNav showJobs={jobsEnabled(ledger)} />
     </div>
   )
 }

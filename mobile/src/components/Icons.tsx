@@ -2,7 +2,7 @@ import type { ColorValue } from 'react-native'
 import Svg, { Circle, Path } from 'react-native-svg'
 import { colors } from '../theme'
 
-export type IconName = 'home' | 'add' | 'debts' | 'history'
+export type IconName = 'home' | 'jobs' | 'add' | 'debts' | 'history'
 
 /** Tab icons drawn as inline SVG paths so the app ships no icon fonts. */
 export default function Icon({
@@ -28,6 +28,14 @@ export default function Icon({
         <Svg width={size} height={size} viewBox="0 0 24 24">
           <Path d="M3 10.5 12 3l9 7.5" {...common} />
           <Path d="M5.5 9.5V21h13V9.5" {...common} />
+        </Svg>
+      )
+    case 'jobs':
+      return (
+        <Svg width={size} height={size} viewBox="0 0 24 24">
+          <Path d="M8 7V5a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 1 16 5v2" {...common} />
+          <Path d="M4 7h16v12.5H4z" {...common} />
+          <Path d="M8 12h8M8 15.5h5" {...common} />
         </Svg>
       )
     case 'add':

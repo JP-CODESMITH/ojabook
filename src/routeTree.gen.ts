@@ -16,6 +16,7 @@ import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppAddRouteImport } from './routes/app.add'
 import { Route as AppDebtsRouteImport } from './routes/app.debts'
 import { Route as AppHistoryRouteImport } from './routes/app.history'
+import { Route as AppJobsRouteImport } from './routes/app.jobs'
 import { Route as AppEditIdRouteImport } from './routes/app.edit.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -53,6 +54,11 @@ const AppHistoryRoute = AppHistoryRouteImport.update({
   path: '/history',
   getParentRoute: () => AppRoute,
 } as any)
+const AppJobsRoute = AppJobsRouteImport.update({
+  id: '/jobs',
+  path: '/jobs',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppEditIdRoute = AppEditIdRouteImport.update({
   id: '/edit/$id',
   path: '/edit/$id',
@@ -66,6 +72,7 @@ export interface FileRoutesByFullPath {
   '/app/add': typeof AppAddRoute
   '/app/debts': typeof AppDebtsRoute
   '/app/history': typeof AppHistoryRoute
+  '/app/jobs': typeof AppJobsRoute
   '/app/': typeof AppIndexRoute
   '/app/edit/$id': typeof AppEditIdRoute
 }
@@ -75,6 +82,7 @@ export interface FileRoutesByTo {
   '/app/add': typeof AppAddRoute
   '/app/debts': typeof AppDebtsRoute
   '/app/history': typeof AppHistoryRoute
+  '/app/jobs': typeof AppJobsRoute
   '/app': typeof AppIndexRoute
   '/app/edit/$id': typeof AppEditIdRoute
 }
@@ -86,6 +94,7 @@ export interface FileRoutesById {
   '/app/add': typeof AppAddRoute
   '/app/debts': typeof AppDebtsRoute
   '/app/history': typeof AppHistoryRoute
+  '/app/jobs': typeof AppJobsRoute
   '/app/': typeof AppIndexRoute
   '/app/edit/$id': typeof AppEditIdRoute
 }
@@ -98,6 +107,7 @@ export interface FileRouteTypes {
     | '/app/add'
     | '/app/debts'
     | '/app/history'
+    | '/app/jobs'
     | '/app/'
     | '/app/edit/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -107,6 +117,7 @@ export interface FileRouteTypes {
     | '/app/add'
     | '/app/debts'
     | '/app/history'
+    | '/app/jobs'
     | '/app'
     | '/app/edit/$id'
   id:
@@ -117,6 +128,7 @@ export interface FileRouteTypes {
     | '/app/add'
     | '/app/debts'
     | '/app/history'
+    | '/app/jobs'
     | '/app/'
     | '/app/edit/$id'
   fileRoutesById: FileRoutesById
@@ -178,6 +190,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppHistoryRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/jobs': {
+      id: '/app/jobs'
+      path: '/jobs'
+      fullPath: '/app/jobs'
+      preLoaderRoute: typeof AppJobsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/edit/$id': {
       id: '/app/edit/$id'
       path: '/edit/$id'
@@ -192,6 +211,7 @@ interface AppRouteChildren {
   AppAddRoute: typeof AppAddRoute
   AppDebtsRoute: typeof AppDebtsRoute
   AppHistoryRoute: typeof AppHistoryRoute
+  AppJobsRoute: typeof AppJobsRoute
   AppIndexRoute: typeof AppIndexRoute
   AppEditIdRoute: typeof AppEditIdRoute
 }
@@ -200,6 +220,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppAddRoute: AppAddRoute,
   AppDebtsRoute: AppDebtsRoute,
   AppHistoryRoute: AppHistoryRoute,
+  AppJobsRoute: AppJobsRoute,
   AppIndexRoute: AppIndexRoute,
   AppEditIdRoute: AppEditIdRoute,
 }

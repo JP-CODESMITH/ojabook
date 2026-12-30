@@ -1,8 +1,10 @@
 import { useSyncExternalStore } from 'react'
 import {
-  allocatePayment,
   emptyLedger,
   normalizeLedger,
+  allocatePaymentAcross,
+  type BizType,
+  type Job,
   type Ledger,
   type Rec,
 } from './ledger'
@@ -84,8 +86,12 @@ export interface LedgerStore extends Snapshot {
   updateRecord: (rec: Rec) => void
   deleteRecord: (id: string) => void
   setBiz: (biz: string) => void
+  setBizType: (bizType: BizType) => void
   payDebt: (name: string, amount: number) => void
   replaceAll: (ledger: Ledger) => void
+  addJob: (job: Job) => void
+  updateJob: (job: Job) => void
+  deleteJob: (id: string) => void
 }
 
 export function useLedger(): LedgerStore {
@@ -111,11 +117,21 @@ export function useLedger(): LedgerStore {
         recs: snapshot.ledger.recs.filter((r) => r.id !== id),
       }),
     setBiz: (biz) => commit({ ...snapshot.ledger, biz }),
+    setBizType: (bizType) => commit({ ...snapshot.ledger, bizType }),
     payDebt: (name, amount) =>
+      commit(allocatePaymentAcross(snapshot.ledger, name, amount)),
+    replaceAll: (ledger) => commit(normalizeLedger(ledger)),
+    addJob: (job) =>
+      commit({ ...snapshot.ledger, jobs: [...snapshot.ledger.jobs, job] }),
+    updateJob: (job) =>
       commit({
         ...snapshot.ledger,
-        recs: allocatePayment(snapshot.ledger.recs, name, amount),
+        jobs: snapshot.ledger.jobs.map((j) => (j.id === job.id ? job : j)),
       }),
-    replaceAll: (ledger) => commit(normalizeLedger(ledger)),
+    deleteJob: (id) =>
+      commit({
+        ...snapshot.ledger,
+        jobs: snapshot.ledger.jobs.filter((j) => j.id !== id),
+      }),
   }
 }

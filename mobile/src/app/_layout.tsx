@@ -2,6 +2,7 @@ import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import AppLoading from '../components/AppLoading'
+import Onboarding from '../components/Onboarding'
 import { useLedger } from '../lib/store'
 import { colors } from '../theme'
 
@@ -15,9 +16,11 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { ready } = useLedger()
+  const { ledger, ready, setBizType } = useLedger()
 
   if (!ready) return <AppLoading />
+
+  if (!ledger.bizType) return <Onboarding onDone={setBizType} />
 
   return (
     <Stack

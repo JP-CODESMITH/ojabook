@@ -3,7 +3,7 @@
     "name": "Ojabook",
     "slug": "ojabook",
     "scheme": "ojabook",
-    "version": "1.0.1",
+    "version": "2.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -19,7 +19,7 @@
     },
     "android": {
       "package": "com.ojabook.app",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#f8f3e7",
         "foregroundImage": "./assets/adaptive-icon.png"

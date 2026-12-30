@@ -7,7 +7,7 @@ export const Route = createFileRoute('/app/debts')({
 
 function Debts() {
   const { ledger, payDebt } = useLedger()
-  const groups = groupDebts(ledger.recs)
+  const groups = groupDebts(ledger.recs, ledger.jobs)
 
   function onPay(name: string, total: number) {
     const input = prompt(
@@ -36,7 +36,9 @@ function Debts() {
               <div className="l">
                 <b>{g.name}</b>
                 <small>
-                  {g.recs.length} {g.recs.length === 1 ? 'sale' : 'sales'}
+                  {g.recs.length + g.jobs.length}{' '}
+                  {g.recs.length + g.jobs.length === 1 ? 'record' : 'records'}
+                  {g.phone ? ` · ${g.phone}` : ''}
                 </small>
               </div>
               <div className="r">

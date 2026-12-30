@@ -22,6 +22,7 @@ function Home() {
   const { sales, collected, expenses, profit, owed } = summarize(
     ledger.recs,
     range,
+    ledger.jobs,
   )
   const recent = sortRecs(ledger.recs).slice(0, 5)
 
@@ -83,7 +84,7 @@ function Home() {
         )}
       </div>
 
-      <TrendChart recs={ledger.recs} />
+      <TrendChart recs={ledger.recs} jobs={ledger.jobs} />
     </>
   )
 }

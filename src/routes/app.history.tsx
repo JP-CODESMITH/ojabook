@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useRef, useState } from 'react'
 import RecordRow from '../components/app/RecordRow'
 import {
+  BIZ_TYPES,
   downloadBackup,
   downloadCsv,
   readBackupFile,
@@ -14,7 +15,7 @@ export const Route = createFileRoute('/app/history')({
 })
 
 function History() {
-  const { ledger, deleteRecord, replaceAll } = useLedger()
+  const { ledger, deleteRecord, replaceAll, setBizType } = useLedger()
   const fileRef = useRef<HTMLInputElement>(null)
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
@@ -55,6 +56,25 @@ function History() {
   return (
     <>
       <div className="card">
+        <span className="card-title">Business type</span>
+        <div className="seg" role="group" aria-label="Business type">
+          {BIZ_TYPES.map((b) => (
+            <button
+              key={b.value}
+              type="button"
+              aria-pressed={ledger.bizType === b.value}
+              onClick={() => setBizType(b.value)}
+            >
+              {b.label}
+            </button>
+          ))}
+        </div>
+        <p className="hint">
+          Jobs only appears for services and both. Changing this does not delete
+          existing jobs.
+        </p>
+      </div>
+      <div className="card">
         <span className="card-title">All records</span>
         <div className="field history-filter">
           <label htmlFor="history-filter">Search by name or item</label>
@@ -91,7 +111,7 @@ function History() {
         <button
           type="button"
           className="sec-btn"
-          onClick={() => downloadCsv(ledger.recs)}
+          onClick={() => downloadCsv(ledger.recs, ledger.jobs)}
         >
           Download CSV (spreadsheet)
         </button>

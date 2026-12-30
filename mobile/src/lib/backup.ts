@@ -5,6 +5,7 @@ import {
   parseBackup,
   today,
   toCsv,
+  type Job,
   type Ledger,
   type Rec,
 } from './ledger'
@@ -24,10 +25,10 @@ async function shareText(
   await Sharing.shareAsync(file.uri, { mimeType, dialogTitle })
 }
 
-export function shareCsv(recs: Rec[]): Promise<void> {
+export function shareCsv(recs: Rec[], jobs: Job[] = []): Promise<void> {
   return shareText(
     `ojabook-${today()}.csv`,
-    toCsv(recs),
+    toCsv(recs, jobs),
     'text/csv',
     'Share Ojabook spreadsheet',
   )
